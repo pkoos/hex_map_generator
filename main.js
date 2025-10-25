@@ -25,18 +25,28 @@ function createProgram(gl, vertexShader, fragmentShader) {
     gl.deleteProgram(program);
 }
 
+function randomInt(range) {
+    return Math.floor(Math.random() * range);
+}
+
+function setRectangle(gl, x, y, width, height) {
+    let x1 = x;
+    let x2 = x + width;
+    let y1 = y;
+    let y2 = y + height;
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        x1, y1,
+        x2, y1,
+        x1, y2,
+        x1, y2,
+        x2, y1,
+        x2, y2
+    ]), gl.STATIC_DRAW);
+}
+
 document.addEventListener("DOMContentLoaded", (event) => {
     let canvas = document.querySelector("#canvas");
     let gl = canvas.getContext("webgl");
-    let consoleMessage = "";
-    if(!gl) {
-        consoleMessage = "No webgl for you!";
-    }
-    else {
-        consoleMessage = "webgl initialized!";
-    }
-
-    console.log(consoleMessage);
 
     let vertexShaderSource = document.querySelector("#vertex-shader-2d").text;
     let fragmentShaderSource = document.querySelector("#fragment-shader-2d").text;
@@ -47,14 +57,20 @@ document.addEventListener("DOMContentLoaded", (event) => {
     let program = createProgram(gl, vertexShader, fragmentShader);
 
     let positionAttributeLocation = gl.getAttribLocation(program, "a_position");
+    let resolutionUniformLocation = gl.getUniformLocation(program, "u_resolution");
+    let colorUniformLocation = gl.getUniformLocation(program, "u_color");
+
     let positionBuffer = gl.createBuffer();
 
     gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
 
     let positions = [
-        0, 0,
-        0, 0.5,
-        0.7, 0
+        10, 20,
+        80, 20,
+        10, 30,
+        10, 30,
+        80, 20,
+        80, 30
     ];
 
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
@@ -83,8 +99,26 @@ document.addEventListener("DOMContentLoaded", (event) => {
     gl.vertexAttribPointer(
         positionAttributeLocation, size, type, normalize, stride, offset);
 
-    let primitiveType = gl.TRIANGLES;
-    let offset2 = 0;
-    let count = 3;
-    gl.drawArrays(primitiveType, offset2, count);
+
+    // set the resolution
+    gl.uniform2f(resolutionUniformLocation, gl.canvas.width, gl.canvas.height);
+
+    for(var ii = 0; ii < 50; ++ii) {
+        // Setup a random rectangle
+        // This will write to positionBuffer because
+        // its the last thing we bound on the ARRAY_BUFFER
+        // bind point
+        setRectangle(
+            gl, randomInt(300), randomInt(300), randomInt(300), randomInt(300));
+
+        // Set a random color.
+        gl.uniform4f(colorUniformLocation, Math.random(), Math.random(), Math.random(), 1);
+
+        let primitiveType = gl.TRIANGLES;
+        let offset2 = 0;
+        let count = 6;
+        gl.drawArrays(primitiveType, offset2, count);
+    }
+
+
 });
